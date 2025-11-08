@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WhatsApp Chat Viewer — Material You</title>
+  <meta name="theme-color" content="#0b57d0" />
+  <style>
+    /* ===============================
+       Material You (Material 3) Tokens
+       =============================== */
+    :root {
+      /* Shapes & elevation */
+      --md-shape-corner: 16px;
+      --md-shape-corner-sm: 12px;
+      --md-shape-corner-lg: 28px;
+
+      --md-elevation-1: 0 1px 2px rgba(0,0,0,.14), 0 1px 3px 1px rgba(0,0,0,.12);
+      --md-elevation-2: 0 2px 4px rgba(0,0,0,.16), 0 3px 6px 2px rgba(0,0,0,.12);
+      --md-elevation-3: 0 4px 8px rgba(0,0,0,.18), 0 6px 12px 4px rgba(0,0,0,.12);
+
+      /* Motion */
+      --md-dur-1: 150ms;
+      --md-dur-2: 250ms;
+      --md-ease: cubic-bezier(.2,0,0,1);
+
+      /* Density */
+      --md-density: 1; /* 1 = default, .9 = compact on small screens */
+
+      /* Light scheme (default) — Seeded around Google Blue 600-ish */
+      --md-sys-color-primary: #0b57d0;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #d1e3ff;
+      --md-sys-color-on-primary-container: #001b3d;
+
+      --md-sys-color-secondary: #006b5e;
+      --md-sys-color-on-secondary: #ffffff;
+      --md-sys-color-secondary-container: #7be7d4;
+      --md-sys-color-on-secondary-container: #00201b;
+
+      --md-sys-color-surface: #fefbff;
+      --md-sys-color-surface-dim: #ece8f4;
+      --md-sys-color-surface-container: #f3effa;
+      --md-sys-color-surface-variant: #e0e2ec;
+
+      --md-sys-color-on-surface: #1b1b1f;
+      --md-sys-color-on-surface-variant: #44474f;
+
+      --md-sys-color-outline: #75777f;
+      --md-sys-color-outline-variant: #c5c6cf;
+
+      --md-sys-color-inverse-surface: #2f3036;
+      --md-sys-color-inverse-on-surface: #f1f0f4;
+
+      --md-sys-color-error: #b3261e;
+      --md-sys-color-on-error: #ffffff;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #410e0b;
+
+      /* State layers / ripples (per Material) */
+      --state-hover: .08;
+      --state-focus: .12;
+      --state-pressed: .12;
+
+      /* Chat mapping */
+      --bubble-left-bg: var(--md-sys-color-primary-container);
+      --bubble-left-fg: var(--md-sys-color-on-primary-container);
+      --bubble-right-bg: var(--md-sys-color-secondary-container);
+      --bubble-right-fg: var(--md-sys-color-on-secondary-container);
+    }
+
+    /* Dark scheme */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --md-sys-color-primary: #99caff;
+        --md-sys-color-on-primary: #003064;
+        --md-sys-color-primary-container: #00458f;
+        --md-sys-color-on-primary-container: #d1e3ff;
+
+        --md-sys-color-secondary: #5dd1bf;
+        --md-sys-color-on-secondary: #003730;
+        --md-sys-color-secondary-container: #005047;
+        --md-sys-color-on-secondary-container: #aef3e5;
+
+        --md-sys-color-surface: #121318;
+        --md-sys-color-surface-dim: #101116;
+        --md-sys-color-surface-container: #1f2026;
+        --md-sys-color-surface-variant: #3a3d45;
+
+        --md-sys-color-on-surface: #e3e2e6;
+        --md-sys-color-on-surface-variant: #c6c6ce;
+
+        --md-sys-color-outline: #8c8e97;
+        --md-sys-color-outline-variant: #3f4148;
+
+        --md-sys-color-inverse-surface: #e3e2e6;
+        --md-sys-color-inverse-on-surface: #1b1b1f;
+
+        --md-sys-color-error: #f2b8b5;
+        --md-sys-color-on-error: #601410;
+        --md-sys-color-error-container: #8c1d18;
+        --md-sys-color-on-error-container: #f9dedc;
+
+        --bubble-left-bg: color-mix(in oklab, var(--md-sys-color-primary-container) 80%, #0000);
+        --bubble-right-bg: color-mix(in oklab, var(--md-sys-color-secondary-container) 85%, #0000);
+      }
+    }
+
+    /* Compact density for small viewports */
+    @media (max-width: 480px) {
+      :root { --md-density: .9; }
+    }
+
+    /* Reduce motion */
+    @media (prefers-reduced-motion: reduce){
+      :root { --md-dur-1: 0ms; --md-dur-2: 0ms; --md-ease: linear; }
+      * { animation: none !important; transition: none !important; }
+    }
+
+    /* ============ Base ============ */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      font: calc(16px * var(--md-density))/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    }
+
+    /* ============ Screens ============ */
+    .screen { height: 100dvh; height: 100vh; display: none; }
+    .screen.active { display: flex; }
+
+    /* ============ Top App Bar (Large) ============ */
+    .topbar {
+      display: flex; align-items: end; gap: .75rem;
+      position: sticky; top: 0; z-index: 5;
+      padding: clamp(10px, 2.6vh, 18px) clamp(12px, 3vw, 20px) 10px;
+      padding-top: calc(10px + env(safe-area-inset-top));
+      background: var(--md-sys-color-surface);
+      border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: var(--md-elevation-1);
+    }
+    .title-wrap { display:flex; align-items: end; gap:.75rem; min-width:0; }
+    .title {
+      font-weight: 800; letter-spacing: .2px; opacity: .98;
+      font-size: clamp(1rem, 2.6vw, 1.25rem);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .spacer { flex: 1; }
+    .iconbtn {
+      appearance: none; border: 0; background: none;
+      color: var(--md-sys-color-on-surface);
+      padding: 10px; line-height: 1; border-radius: 999px;
+      position: relative; isolation: isolate;
+    }
+    .iconbtn::after { /* state layer */
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      background: currentColor; opacity: 0; transition: opacity var(--md-dur-1) var(--md-ease);
+      z-index: -1;
+    }
+    .iconbtn:hover::after { opacity: var(--state-hover); }
+    .iconbtn:active::after { opacity: var(--state-pressed); }
+
+    /* ============ Upload Screen ============ */
+    .upload {
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: clamp(16px, 4vw, 28px); gap: 18px; width: 100%;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, color-mix(in oklab, var(--md-sys-color-primary) 12%, transparent) 0%, transparent 55%),
+        radial-gradient(900px 400px at 0% 110%, color-mix(in oklab, var(--md-sys-color-secondary) 12%, transparent) 0%, transparent 50%);
+    }
+
+    .brand {
+      display: grid; place-items: center;
+      width: 92px; height: 92px; border-radius: var(--md-shape-corner-lg);
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      box-shadow: var(--md-elevation-3);
+      position: relative; overflow: hidden;
+    }
+    .brand::before {
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background: radial-gradient(120% 100% at 20% 10%, rgba(255,255,255,.38), rgba(255,255,255,0) 60%);
+      mix-blend-mode: soft-light;
+    }
+    .brand svg { width: 42px; height: 42px; }
+
+    .appname { font-weight: 800; letter-spacing: .2px; margin-top: 6px; }
+
+    .card {
+      width: min(600px, 92vw);
+      background: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-shape-corner-lg);
+      padding: 20px;
+      box-shadow: var(--md-elevation-2);
+      text-align: center;
+      transition: transform var(--md-dur-2) var(--md-ease), box-shadow var(--md-dur-2) var(--md-ease);
+      will-change: transform;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--md-elevation-3); }
+
+    .hint { color: var(--md-sys-color-on-surface-variant); font-size: .96rem; }
+
+    .btn {
+      appearance: none; border: 0; cursor: pointer; position: relative; isolation: isolate;
+      padding: 12px 16px; border-radius: 999px; font-weight: 700;
+      transition: transform var(--md-dur-1) var(--md-ease);
+    }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .btn::after {
+      content:""; position:absolute; inset:0; border-radius:inherit; background: currentColor;
+      opacity: 0; transition: opacity var(--md-dur-1) var(--md-ease); z-index:-1;
+    }
+    .btn:hover::after { opacity: var(--state-hover); }
+    .btn:active::after { opacity: var(--state-pressed); }
+
+    /* Filled button (primary) */
+    .btn-filled {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      box-shadow: var(--md-elevation-1);
+    }
+
+    /* Tonal button (secondary container) */
+    .btn-tonal {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      border: 1px solid color-mix(in oklab, var(--md-sys-color-on-secondary-container) 10%, transparent);
+    }
+
+    .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .file { display:none; }
+
+    .dropzone {
+      margin-top: 12px; padding: 14px; border-radius: var(--md-shape-corner);
+      border: 1px dashed var(--md-sys-color-outline);
+      background: color-mix(in oklab, var(--md-sys-color-surface-variant) 35%, transparent);
+      color: var(--md-sys-color-on-surface-variant);
+      transition: border-color var(--md-dur-1) var(--md-ease), background var(--md-dur-1) var(--md-ease);
+    }
+    .dropzone.dragover {
+      border-color: var(--md-sys-color-primary);
+      background: color-mix(in oklab, var(--md-sys-color-primary-container) 35%, transparent);
+      color: var(--md-sys-color-on-primary-container);
+    }
+
+    /* ============ Chat Screen ============ */
+    .chat { flex-direction: column; min-width: 0; }
+
+    .scroll {
+      flex: 1; overflow: auto; padding: 12px 10px 16px 10px;
+      -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
+      background:
+        radial-gradient(560px 380px at 15% 0%, color-mix(in oklab, var(--md-sys-color-primary) 8%, transparent) 0%, transparent 55%),
+        radial-gradient(620px 420px at 100% 100%, color-mix(in oklab, var(--md-sys-color-secondary) 8%, transparent) 0%, transparent 60%);
+    }
+
+    .date-chip {
+      margin: 12px auto; font-weight: 700; font-size: .78rem; text-align:center; width: max-content;
+      color: var(--md-sys-color-on-surface-variant);
+      background: var(--md-sys-color-surface-variant);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      padding: .35rem .7rem; border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+      opacity: .96;
+    }
+
+    .row { display:flex; margin: .35rem 0; opacity: 0; transform: translateY(6px); animation: row-in var(--md-dur-2) var(--md-ease) forwards; }
+    .row.left { justify-content: flex-start; }
+    .row.right { justify-content: flex-end; }
+
+    .bubble {
+      max-width: 92vw; width: fit-content; padding: .6rem .8rem; border-radius: 18px;
+      word-wrap: break-word; white-space: pre-wrap;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: var(--md-elevation-1);
+    }
+    @media (min-width: 700px) { .bubble { max-width: 70%; } }
+
+    .left .bubble {
+      background: var(--bubble-left-bg);
+      color: var(--bubble-left-fg);
+      border-top-left-radius: 6px;
+    }
+    .right .bubble {
+      background: var(--bubble-right-bg);
+      color: var(--bubble-right-fg);
+      border-top-right-radius: 6px;
+    }
+
+    .meta {
+      display:block; text-align:right; font-size:.72rem; opacity:.9;
+      color: color-mix(in oklab, currentColor 65%, #000);
+      margin-top: .35rem;
+    }
+
+    .footer {
+      padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--md-sys-color-outline-variant);
+      display: flex; gap: 8px; align-items: center;
+      background: var(--md-sys-color-surface);
+    }
+    .footer input[type="text"] {
+      flex:1; background: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      color: var(--md-sys-color-on-surface);
+      border-radius: 999px; padding: .8rem .95rem; outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      transition: border-color var(--md-dur-1) var(--md-ease), background var(--md-dur-1) var(--md-ease);
+    }
+    .footer input[type="text"]:focus {
+      border-color: var(--md-sys-color-primary);
+      background: color-mix(in oklab, var(--md-sys-color-primary-container) 30%, var(--md-sys-color-surface-container));
+    }
+    .footer .btn { width: auto; padding: 12px 14px; }
+
+    .empty {
+      display:grid; place-items:center; height:100%;
+      color: var(--md-sys-color-on-surface-variant);
+      font-weight: 600; letter-spacing: .3px;
+      animation: fade-in var(--md-dur-2) var(--md-ease) both;
+      text-align: center;
+    }
+
+    .error {
+      color: var(--md-sys-color-on-error);
+      background: var(--md-sys-color-error-container);
+      border: 1px solid var(--md-sys-color-error);
+      padding: .75rem; border-radius: var(--md-shape-corner); margin: 1rem;
+    }
+
+    /* Print */
+    @media print {
+      .screen.upload, .topbar, .footer { display:none !important; }
+      .scroll { padding:0; background:none }
+      body { background:#fff; color:#000; overflow:visible }
+      .left .bubble { background:#e6f2ff !important; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+      .right .bubble { background:#e9fbe9 !important; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+      .date-chip { background:#eee; color:#222; border:0 }
+      .row { opacity:1; transform:none }
+    }
+
+    /* Animations */
+    @keyframes row-in { to { opacity:1; transform: translateY(0); } }
+    @keyframes fade-in { from { opacity:.0; } to { opacity:1; } }
+
+    /* Scrollbar (desktop) */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--md-sys-color-surface-variant);
+      border-radius: 999px; border: 2px solid transparent; background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body>
+  <!-- Upload Screen -->
+  <section id="screen-upload" class="screen upload active" aria-labelledby="title-upload">
+    <div class="brand" aria-label="App">
+      <!-- Material-styled chat icon -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false" fill="currentColor">
+        <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2m-2 10H6v-2h12zm0-3H6V7h12z"/>
+      </svg>
+    </div>
+    <h1 id="title-upload" class="appname">WhatsApp Chat Viewer</h1>
+
+    <div class="card" role="region" aria-label="Upload WhatsApp export">
+      <p class="hint" style="margin-top:0">
+        Open a WhatsApp <b>.txt</b> export (Without media). On iPhone/Android, use the share/export option from a chat and save to Files.
+      </p>
+
+      <div class="actions" style="margin-top:14px;">
+        <label for="file" class="btn btn-filled" id="chooseBtn">📄 Choose .txt file</label>
+        <button class="btn btn-tonal" id="demoBtn" type="button" title="Load small demo">Try demo</button>
+      </div>
+      <input id="file" class="file" type="file" accept=".txt" />
+
+      <div id="dropzone" class="dropzone" aria-live="polite">
+        or drag & drop your <b>.txt</b> file here
+      </div>
+
+      <p class="hint" style="margin:.9rem 0 0 0">
+        After loading, pull-to-refresh or reload the page to upload a different file.
+      </p>
+    </div>
+  </section>
+
+  <!-- Chat Screen -->
+  <section id="screen-chat" class="screen chat" aria-hidden="true" aria-labelledby="chatTitle">
+    <div class="topbar" role="banner">
+      <div class="title-wrap">
+        <div class="title" id="chatTitle">Chat</div>
+      </div>
+      <div class="spacer"></div>
+      <button id="searchToggle" class="iconbtn" title="Search" aria-label="Search messages">🔎</button>
+      <button id="print" class="iconbtn" title="Print / Save as PDF" aria-label="Print or save">🖨</button>
+    </div>
+
+    <div id="scroller" class="scroll" role="feed" aria-live="polite">
+      <div id="empty" class="empty">Load a chat to begin</div>
+      <div id="chat"></div>
+    </div>
+
+    <div class="footer" id="footerSearch" style="display:none">
+      <input type="text" placeholder="Search messages (Enter)" id="search" inputmode="search" aria-label="Search" />
+      <button class="btn btn-filled" id="resetSearch" aria-label="Reset search">Reset</button>
+    </div>
+  </section>
+
+  <script>
+    // ========== Simple router: upload -> chat ==========
+    const scrUpload = document.getElementById('screen-upload');
+    const scrChat   = document.getElementById('screen-chat');
+    function toChat(){
+      scrUpload.classList.remove('active');
+      scrChat.classList.add('active');
+      scrChat.removeAttribute('aria-hidden');
+    }
+
+    // ========== Parser (multiline-friendly, unchanged) ==========
+    const lineRe = /^(\d{1,2}\/\d{1,2}\/\d{2,4}),\s*([\d:]{3,8})\s*(?:([APap][Mm]))?\s*-\s*([^:]+):\s*(.*)$/;
+    function parseChat(text){
+      const chats=[]; const lines = text.split(/\r?\n/); let current = null;
+      for (let raw of lines){
+        if (!raw) continue;
+        const m = raw.match(lineRe);
+        if (m){
+          const [, d, t, ampmMaybe, s, msg0] = m;
+          const ampm = ampmMaybe ? ampmMaybe.toLowerCase() : '';
+          let msg = msg0 || '';
+          const edited = msg.includes('<This message was edited>');
+          msg = msg.replace('<This message was edited>', '').trim();
+          current = { date_time: `${d}, ${t}${ampm?(' '+ampm):''}`, sender: s.trim(), message: msg, edited };
+          chats.push(current);
+        } else if (current){
+          current.message += '\\n' + raw; // continuation
+        }
+      }
+      return chats;
+    }
+
+    // ========== Rendering ==========
+    const chatEl   = document.getElementById('chat');
+    const scroller = document.getElementById('scroller');
+    const emptyEl  = document.getElementById('empty');
+
+    function renderChat(chats){
+      chatEl.innerHTML=''; let lastDate = null; const frag = document.createDocumentFragment(); let idx = 0;
+      for (const c of chats){
+        const [date, rest] = c.date_time.split(','); const timestamp = (rest||'').trim();
+
+        if (lastDate !== date){
+          const chip = document.createElement('div');
+          chip.className = 'date-chip';
+          chip.textContent = date;
+          frag.appendChild(chip);
+          lastDate = date;
+        }
+
+        const side = (c.sender.toLowerCase() === 'gul') ? 'left' : 'right';
+        const row = document.createElement('div');
+        row.className = `row ${side}`;
+        row.style.animationDelay = Math.min(idx * 22, 220) + 'ms'; // subtle cascade
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = c.message + (c.edited ? ' (edited)' : '');
+
+        const meta = document.createElement('small');
+        meta.className = 'meta';
+        meta.textContent = timestamp || '';
+        bubble.appendChild(meta);
+
+        row.appendChild(bubble);
+        frag.appendChild(row);
+        idx++;
+      }
+      chatEl.appendChild(frag);
+      emptyEl.style.display = chats.length ? 'none' : 'grid';
+      requestAnimationFrame(()=>{ scroller.scrollTop = scroller.scrollHeight; });
+    }
+
+    // ========== File handling (click + drag & drop + demo) ==========
+    const input   = document.getElementById('file');
+    const titleEl = document.getElementById('chatTitle');
+    const dz      = document.getElementById('dropzone');
+    const demoBtn = document.getElementById('demoBtn');
+    let currentChats = [];
+
+    async function loadFile(file){
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.txt')){
+        alert('Please choose a .txt file exported from WhatsApp.');
+        return;
+      }
+      try{
+        const text = await file.text();
+        const chats = parseChat(text);
+        if (!chats.length) throw new Error('No messages detected. Check the file format.');
+        currentChats = chats; titleEl.textContent = file.name; toChat(); renderChat(chats);
+      }catch(err){ alert(err.message || String(err)); }
+    }
+    input.addEventListener('change', (e)=> loadFile(e.target.files?.[0]));
+
+    // Drag & drop
+    ;['dragenter','dragover'].forEach(evt => dz.addEventListener(evt, (e)=>{
+      e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover');
+    }));
+    ;['dragleave','drop'].forEach(evt => dz.addEventListener(evt, (e)=>{
+      e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover');
+    }));
+    dz.addEventListener('drop', (e)=> { const file = e.dataTransfer.files?.[0]; loadFile(file); });
+
+    // Demo loader
+    demoBtn.addEventListener('click', ()=>{
+      const sample =
+`12/10/2024, 9:42 PM - Gul: Hey! Did you export the chat?
+12/10/2024, 9:44 PM - You: Yup, trying this new viewer! <This message was edited>
+12/10/2024, 9:45 PM - Gul: Nice. Search for "viewer" later.
+12/11/2024, 10:05 AM - You: Parsing multiline
+Continues on next line
+12/11/2024, 10:06 AM - Gul: Looks clean!`;
+      const chats = parseChat(sample);
+      currentChats = chats; titleEl.textContent = 'Demo.txt'; toChat(); renderChat(chats);
+    });
+
+    // Button ripple/state for "Choose" label
+    const chooseBtn = document.getElementById('chooseBtn');
+    chooseBtn.addEventListener('click', ()=>{}); // label triggers input naturally
+
+    // ========== Search ==========
+    const searchToggle = document.getElementById('searchToggle');
+    const footerSearch = document.getElementById('footerSearch');
+    const search       = document.getElementById('search');
+    const resetSearch  = document.getElementById('resetSearch');
+
+    searchToggle.addEventListener('click', ()=>{
+      const on = footerSearch.style.display !== 'none';
+      footerSearch.style.display = on ? 'none' : 'flex';
+      if (!on) { search.value=''; search.focus(); renderChat(currentChats); }
+      else { search.value=''; renderChat(currentChats); }
+    });
+
+    search.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter'){
+        const q = search.value.trim().toLowerCase();
+        if (!q){ renderChat(currentChats); return; }
+        renderChat(currentChats.filter(c =>
+          (c.message && c.message.toLowerCase().includes(q)) ||
+          (c.sender && c.sender.toLowerCase().includes(q))
+        ));
+      }
+    });
+
+    resetSearch.addEventListener('click', ()=>{ search.value=''; renderChat(currentChats); });
+
+    // Escape closes search
+    window.addEventListener('keydown', (e)=>{
+      if (e.key === 'Escape' && footerSearch.style.display !== 'none'){
+        footerSearch.style.display = 'none';
+        search.value = '';
+        renderChat(currentChats);
+      }
+    });
+
+    // ========== Print ==========
+    document.getElementById('print').addEventListener('click', ()=>{ window.print(); });
+  </script>
+</body>
+</html>
